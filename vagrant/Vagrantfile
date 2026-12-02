@@ -1,0 +1,26 @@
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+
+  nodes = [
+    { name: "router-a", ram: 512, nets: ["10.1.0.254", "192.168.100.11"] },
+    { name: "router-b", ram: 512, nets: ["10.2.0.254", "192.168.100.12"] },
+    { name: "app-a",    ram: 768, nets: ["10.1.0.11"], gw: "10.1.0.254" },
+    { name: "app-b",    ram: 768, nets: ["10.2.0.11"], gw: "10.2.0.254" },
+    { name: "client",   ram: 512, nets: ["10.1.0.10"], gw: "10.1.0.254" }
+  ]
+
+  nodes.each do |n|
+    config.vm.define n[:name] do |m|
+      m.vm.hostname = n[:name]
+      n[:nets].each { |ip| m.vm.network "private_network", ip: ip }
+      m.vm.provider "vmware_desktop" do |v|
+        v.gui = false
+        v.vmx["memsize"] = n[:ram].to_s
+        v.vmx["numvcpus"] = "1"
+      end
+      if n[:gw]
+        m.vm.provision "shell", inline: "ip route replace 10.0.0.0/8 via #{n[:gw]}"
+      end
+    end
+  end
+end
