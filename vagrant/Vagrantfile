@@ -1,12 +1,12 @@
+# Two-site highly available lab (VMware).  Build everything with ..\rebuild.ps1
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
 
   nodes = [
-    { name: "router-a", ram: 512, nets: ["10.1.0.254", "192.168.100.11"] },
-    { name: "router-b", ram: 512, nets: ["10.2.0.254", "192.168.100.12"] },
-    { name: "app-a",    ram: 768, nets: ["10.1.0.11"], gw: "10.1.0.254" },
-    { name: "app-b",    ram: 768, nets: ["10.2.0.11"], gw: "10.2.0.254" },
-    { name: "client",   ram: 512, nets: ["10.1.0.10"], gw: "10.1.0.254" }
+    { name: "router-a", site: "a", kind: "router", ram: 768,  nets: ["10.1.0.254", "192.168.100.11"] },
+    { name: "router-b", site: "b", kind: "router", ram: 768,  nets: ["10.2.0.254", "192.168.100.12"] },
+    { name: "app-a",    site: "a", kind: "app",    ram: 1024, nets: ["10.1.0.11"] },
+    { name: "app-b",    site: "b", kind: "app",    ram: 1024, nets: ["10.2.0.11"] }
   ]
 
   nodes.each do |n|
@@ -18,8 +18,13 @@ Vagrant.configure("2") do |config|
         v.vmx["memsize"] = n[:ram].to_s
         v.vmx["numvcpus"] = "1"
       end
-      if n[:gw]
-        m.vm.provision "shell", inline: "ip route replace 10.0.0.0/8 via #{n[:gw]}"
+
+      # runs on every "vagrant up" (and again with "vagrant provision")
+      m.vm.provision "base", type: "shell", path: "scripts/#{n[:kind]}.sh", args: [n[:site]]
+
+      # only app-b: builds the database replica AFTER the tunnel is up
+      if n[:name] == "app-b"
+        m.vm.provision "replica", type: "shell", path: "scripts/replica.sh", run: "never"
       end
     end
   end

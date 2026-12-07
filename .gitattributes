@@ -1,0 +1,4 @@
+# keep Linux scripts with Linux line endings (they run inside Ubuntu VMs)
+*.sh text eol=lf
+*.py text eol=lf
+Vagrantfile text eol=lf

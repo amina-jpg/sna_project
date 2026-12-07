@@ -1,0 +1,4 @@
+# VM data and generated secrets: never commit these
+vagrant/.vagrant/
+vagrant/secrets/
+vagrant/logs/
